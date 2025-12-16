@@ -1,4 +1,5 @@
-from core.views import test_view,subject_list,subject
+from core.views import (test_view,subject_list,subject,
+                        studySession_list,studySession)
 """config URL Configuration
 
 The `urlpatterns` list routes URLs to views. For more information please see:
@@ -22,4 +23,6 @@ urlpatterns = [
     path('test',test_view),
     path('subject-list/',subject_list),
     path('subject/<int:numri>/',subject),
+    path('session-list',studySession_list),
+    path('study-session/<int:id>/',studySession)
 ]
