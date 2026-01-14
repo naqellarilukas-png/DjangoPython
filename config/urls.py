@@ -1,5 +1,12 @@
-from core.views import (test_view,subject_list,subject,
-                        studySession_list,studySession)
+from core.views import (
+    test_view,
+    subject_list,
+    subject,
+    studySession_list,
+    studySession,
+    total_time,
+    search_by_date,
+    frontend)
 """config URL Configuration
 
 The `urlpatterns` list routes URLs to views. For more information please see:
@@ -16,7 +23,7 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path
+from django.urls import path,include
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -24,5 +31,9 @@ urlpatterns = [
     path('subject-list/',subject_list),
     path('subject/<int:numri>/',subject),
     path('session-list',studySession_list),
-    path('study-session/<int:id>/',studySession)
+    path('study-session/<int:id>/',studySession),
+    path('Total-time/<int:id>/',total_time),
+    path('', frontend, name='index'),
+    path('search-by-date/<str:date_string>/',search_by_date),
+    path('drf/',include("drf.urls"))
 ]

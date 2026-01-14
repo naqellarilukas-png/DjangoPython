@@ -1,0 +1,214 @@
+from django.shortcuts import render
+#from django.contrib.auth.models import Group, User
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
+from core.models import Subject,StudySession
+from .serializers import SubjectSerializer,StudySessionSerializer
+from datetime import datetime
+from .Pagination import StudySessionPagination
+from rest_framework import viewsets
+
+# Create your views here.
+@api_view(["GET"])
+def test2(request):
+    return Response({"message:response"})
+
+@api_view(["GET","POST"])
+def all_subjects(request):
+    if request.method == "GET":
+        qs = Subject.objects.all()
+        serializer = SubjectSerializer(qs,many=True)
+        return Response(serializer.data)
+    
+    if request.method == "POST":
+        serializer = SubjectSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+
+@api_view(["GET","POST"])
+def subject(request,id):
+    try:
+        if request.method == "GET":
+            qs = Subject.objects.get(id=id)
+            serializer = SubjectSerializer(qs,many=False)
+            return Response(serializer.data)
+    
+        if request.method == "POST":
+            serializer = SubjectSerializer(data=request.data)
+            if serializer.is_valid():
+                serializer.save()
+                return Response(serializer.data)
+            
+            return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+        
+    except Exception as e:
+        return Response({"error":e},status=500)
+
+@api_view(["GET","POST"])
+def all_study_sessions(request):
+    
+    if request.method == "GET":
+        qs = StudySession.objects.all()
+        serializer = StudySessionSerializer(qs,many=True)
+        return Response(serializer.data)
+    
+    if request.method == "POST":
+        serializer = StudySessionSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        
+        return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+    
+@api_view(["GET"])
+def study_session_query_params(request):
+    if request.method == "GET":
+        subject_id = request.GET.get("subject_id",None)
+        if subject_id:
+            study_session = StudySession.objects.filter(subject__id=subject_id)
+            serializer = StudySessionSerializer(study_session,many=True)
+            return Response(serializer.data)
+        
+        duration_min = request.GET.get("duration_minutes",None)
+        if duration_min:
+            study_session = StudySession.objects.filter(duration_minutes__lte=duration_min)
+            serializer = StudySessionSerializer(study_session,many=True)
+            return Response(serializer.data)
+
+        start_date=request.GET.get("start_date",None)
+        end_date = request.GET.get("end_date",None)
+        if start_date and end_date:
+            start = datetime.fromisoformat(start_date)
+            end = datetime.fromisoformat(end_date)
+            study_session = StudySession.objects.filter(datetime__gte=start,
+                                                        datetime__lte=end)
+            serializer = StudySessionSerializer(study_session,many=True)
+            return Response(serializer.data)
+        
+        date_string = request.GET.get("date",None)
+        if date_string:
+            if date_string.startswith("-"):
+                new_date = date_string.replace("-","",1)
+                date = datetime.strptime(new_date,'%Y-%m-%d')
+                study_session = StudySession.objects.filter(datetime__lte=date)
+                serializer_desc = StudySessionSerializer(study_session,many=True)
+                return Response(serializer_desc.data)
+            
+            date = datetime.strptime(date_string,'%Y-%m-%d')
+            study_session = StudySession.objects.filter(datetime__gte=date)
+            serializer_asc = StudySessionSerializer(study_session,many=True)
+            return Response(serializer_asc.data)
+        
+        """ordering = request.GET.get("order",None)
+        if date_string and ordering:
+            date = datetime.fromisoformat(date_string)
+            if ordering == "asc":
+                study_session = StudySession.objects.filter(datetime__gte=date)
+                serializer = StudySessionSerializer(study_session,many=True)
+                return Response(serializer.data)
+            
+            if ordering == "desc":
+                study_session = StudySession.objects.filter(datetime__lte=date)
+                serializer = StudySessionSerializer(study_session,many=True)
+                return Response(serializer.data)"""
+
+        
+        
+
+
+@api_view(["GET"])
+def all_study_sessions_pagination(request):
+    """if request.method == "GET":
+        qs = StudySession.objects.select_related("subject").all()
+        paginator = StudySessionPagination()
+        page = paginator.paginate_queryset(qs,request)
+        serializer = StudySessionSerializer(page,many=True)
+        return paginator.get_paginated_response(serializer.data)
+    return Response({"Error":"Method not allowed"})"""
+    
+    if request.method == "GET":
+        subject_id = request.GET.get("subject_id",None)
+        if subject_id:
+            study_session = StudySession.objects.all().filter(subject__id=subject_id)
+            paginator = StudySessionPagination()
+            page = paginator.paginate_queryset(study_session,request)
+            serializer = StudySessionSerializer(page,many=True)
+            return paginator.get_paginated_response(serializer.data)
+
+        duration_min = request.GET.get("duration_minutes",None)
+        if duration_min:
+            study_session = StudySession.objects.filter(duration_minutes__lte=duration_min)
+            paginator = StudySessionPagination()
+            page = paginator.paginate_queryset(study_session,request)
+            serializer = StudySessionSerializer(page,many=True)
+            return paginator.get_paginated_response(serializer.data)
+        
+        start_date=request.GET.get("start_date",None)
+        end_date = request.GET.get("end_date",None)
+        if start_date and end_date:
+            start = datetime.fromisoformat(start_date)
+            end = datetime.fromisoformat(end_date)
+            study_session = StudySession.objects.filter(datetime__gte=start,
+                                                        datetime__lte=end)
+            paginator = StudySessionPagination()
+            page = paginator.paginate_queryset(study_session,request)
+            serializer = StudySessionSerializer(page,many=True)
+            return paginator.get_paginated_response(serializer.data)
+
+
+@api_view(["GET","POST"])
+def study_session(request,id):
+    if request.method == "GET":
+        st_session = StudySession.objects.get(id=id)
+        serializer = StudySessionSerializer(st_session,many=False)
+        return Response(serializer.data)
+
+    if request.method == "POST":
+        serializer = StudySessionSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        
+        return Response(serializer.errors,status=status.HTTP_400_BAD_REQUEST)
+
+@api_view(["GET"])    
+def total_time_study_session(request,id):
+    if request.method == "GET":
+        try:
+            subject = Subject.objects.get(id=id)
+        except Exception as e:
+            return Response({"Error":e})
+        
+        st_session = StudySession.objects.filter(subject=subject)
+        serializer = StudySessionSerializer(st_session,many=True)
+        total_time = sum(session["duration_minutes"] for session in serializer.data)
+        
+        return Response({"subject":id,"Total duration":total_time})
+
+@api_view(["GET"])
+def search_session_by_date(request,date):
+    #YYYY
+    if request.method == "GET":
+        date_search = datetime.fromisoformat(date)
+        try:
+            st_session = StudySession.objects.filter(datetime__year=date_search.year,
+                                                     datetime__month=date_search.month,
+                                                     datetime__day=date_search.day)
+
+        except Exception as e:
+            return Response({"Error":e},status=404)
+
+        serializer = StudySessionSerializer(st_session,many=True)
+        return Response(serializer.data)
+    return Response(serializer.errors,status=500)
+
+class SubjectViewSet(viewsets.ModelViewSet):
+    queryset = Subject.objects.all()
+    serializer_class = SubjectSerializer
+
+class StudySessionViewSet(viewsets.ModelViewSet):
+    queryset = StudySession.objects.all()
+    serializer_class = StudySessionSerializer
+
