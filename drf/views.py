@@ -17,6 +17,7 @@ def test2(request):
 @api_view(["GET","POST"])
 def all_subjects(request):
     if request.method == "GET":
+        #breakpoint()
         qs = Subject.objects.all()
         serializer = SubjectSerializer(qs,many=True)
         return Response(serializer.data)
@@ -92,12 +93,12 @@ def study_session_query_params(request):
             if date_string.startswith("-"):
                 new_date = date_string.replace("-","",1)
                 date = datetime.strptime(new_date,'%Y-%m-%d')
-                study_session = StudySession.objects.filter(datetime__lte=date)
+                study_session = StudySession.objects.filter(datetime__lte=date).order_by("-datetime")
                 serializer_desc = StudySessionSerializer(study_session,many=True)
                 return Response(serializer_desc.data)
             
             date = datetime.strptime(date_string,'%Y-%m-%d')
-            study_session = StudySession.objects.filter(datetime__gte=date)
+            study_session = StudySession.objects.filter(datetime__gte=date).order_by("datetime")
             serializer_asc = StudySessionSerializer(study_session,many=True)
             return Response(serializer_asc.data)
         
@@ -112,6 +113,27 @@ def study_session_query_params(request):
             if ordering == "desc":
                 study_session = StudySession.objects.filter(datetime__lte=date)
                 serializer = StudySessionSerializer(study_session,many=True)
+                return Response(serializer.data)"""
+        
+        #metoda instruktori
+        """
+        ordering = request.GET.get("ordering", None)
+        if ordering:
+            if ordering.startswith("-"):
+                try:
+                    date_obj = datetime.fromisoformat(ordering[1:])
+                except ValueError:
+                    return Response({"error":"Invalid string"})
+                qs = StudySession.objects.all().filter(datetime__lte=date_obj).order_by("-datetime")
+                serializer = StudySessionSerializer(qs, many=True)
+                return Response(serializer.data)
+            else:
+                try:
+                    date_obj = datetime.fromisoformat(ordering)
+                except ValueError:
+                    return Response({"error":"Invalid string"})
+                qs = StudySession.objects.all().filter(datetime__gte=date_obj).order_by("datetime")
+                serializer = StudySessionSerializer(qs, many=True)
                 return Response(serializer.data)"""
 
         

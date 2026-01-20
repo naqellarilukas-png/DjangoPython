@@ -13,9 +13,9 @@ router_ss.register(r"StudySessions",StudySessionViewSet,basename="StudySessions"
 
 urlpatterns = [
     path("test2/",test2),
-    path("all-subjects/",all_subjects),
+    path("all-subjects/",all_subjects,name="all-subjects"),
     path('single-subject/<int:id>/',subject),
-    path('all-study-sessions/',all_study_sessions),
+    path('all-study-sessions/',all_study_sessions,name="all-study-sessions"),
     path('study-session/<int:id>/',study_session),
     path('study-session-total-time/<int:id>/',total_time_study_session),
     path('search-session-by-date/<str:date>/',search_session_by_date),

@@ -11,6 +11,7 @@ def test_view(request):
 
 def subject_list(request):
     if request.method == "GET":
+        #breakpoint()
         subject_qs = Subject.objects.all().values("id","name","description")#db return a query set
         subjects = list(subject_qs)
         return JsonResponse(subjects,safe=False)
@@ -179,7 +180,7 @@ def total_time(request,id):
         return JsonResponse({"Total time":sum_total_time})
 
 def search_by_date(request,date_string):
-    if request.method == "GET":
+    """if request.method == "GET":
         
     #supozojme qe date_string eshte yyyy-mm-dd
         if int(date_string[:4]) > 2100:
@@ -202,4 +203,28 @@ def search_by_date(request,date_string):
                 "duration_minutes":ss.duration_minutes,
                 "notes":ss.notes
             })
+        return JsonResponse(ss_list,safe=False)"""
+
+    if request.method == "GET":
+        
+    #supozojme qe date_string eshte yyyy-mm-dd
+        if int(date_string[:4]) > 2100:
+            return JsonResponse({"Error":"Invalid year"})
+        datetime_search = datetime.fromisoformat(date_string)
+        
+        ss_sq = StudySession.objects.filter(datetime__year=datetime_search.year,
+                                                datetime__month=datetime_search.month,
+                                                datetime__day=datetime_search.day)        
+        ss_list=[]
+        for ss in ss_sq:
+            ss_list.append({
+                "id":ss.id,
+                "subject":ss.subject.name,
+                "subject_id":ss.subject.id,
+                "datetime":ss.datetime.isoformat() if ss.datetime else None,
+                "duration_minutes":ss.duration_minutes,
+                "notes":ss.notes
+            })
+        if ss_list == []:
+            return JsonResponse({"Error":"Session not found"})
         return JsonResponse(ss_list,safe=False)
