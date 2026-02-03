@@ -70,7 +70,7 @@ def subject(request,numri):
         subject = Subject.objects.get(id=numri)
         if subject:
             subject.delete()
-            return JsonResponse({"message":"Deleted succesfully"})
+            return JsonResponse({"message":"Deleted successfully"})
         return JsonResponse({"error":"Object not deleted"})
 
     return JsonResponse({"Error":"Method not allowed"})
@@ -129,7 +129,7 @@ def studySession(request,id):
         notes = data.get("notes","")
         session = StudySession.objects.create(subject=subject,datetime=datetime,
                                               duration_minutes=duration_minutes,notes=notes)
-        return JsonResponse({"message":"Session created succesfully"})
+        return JsonResponse({"message":"Session created successfully"})
 
     if request.method == "PATCH":
         try:

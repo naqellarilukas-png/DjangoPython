@@ -8,6 +8,9 @@ from .serializers import SubjectSerializer,StudySessionSerializer
 from datetime import datetime
 from .Pagination import StudySessionPagination
 from rest_framework import viewsets
+from adrf.views import APIView
+from asgiref.sync import sync_to_async
+import requests
 
 # Create your views here.
 @api_view(["GET"])
@@ -201,13 +204,27 @@ def total_time_study_session(request,id):
         try:
             subject = Subject.objects.get(id=id)
         except Exception as e:
-            return Response({"Error":e})
+            return Response({"Error":"Subject not found"})
         
         st_session = StudySession.objects.filter(subject=subject)
         serializer = StudySessionSerializer(st_session,many=True)
         total_time = sum(session["duration_minutes"] for session in serializer.data)
         
         return Response({"subject":id,"Total duration":total_time})
+
+@api_view(["GET"])
+def total_time_all_subjects(request):
+    if request.method == "GET":
+        subject_qs = Subject.objects.all()
+        list1=[]
+        for subject in subject_qs:
+            study_sessions = StudySession.objects.filter(subject=subject)
+            total_time = sum(session.duration_minutes for session in study_sessions)
+            dict1 = {"id":subject.id,"Total Time":total_time}
+            list1.append(dict1)
+        return Response(list1)
+        #[{{"id":1},{"total time":120}},{{"id":2},{"total time":140}}]
+        #[{1:120},{2:80}]
 
 @api_view(["GET"])
 def search_session_by_date(request,date):
@@ -220,7 +237,7 @@ def search_session_by_date(request,date):
                                                      datetime__day=date_search.day)
 
         except Exception as e:
-            return Response({"Error":e},status=404)
+            return Response({"Error":"Session not found"},status=404)
 
         serializer = StudySessionSerializer(st_session,many=True)
         return Response(serializer.data)
@@ -234,3 +251,45 @@ class StudySessionViewSet(viewsets.ModelViewSet):
     queryset = StudySession.objects.all()
     serializer_class = StudySessionSerializer
 
+class TotalTimeAllSubjectsSync(APIView):
+    async def get(self,request):
+        if request.method == "GET":
+            subject_qs = Subject.objects.all()
+            list1=[]
+            breakpoint()
+            async for subject in subject_qs:
+                study_sessions = StudySession.objects.filter(subject=subject)
+                total_time = 0
+                async for session in study_sessions:
+                    total_time += session.duration_minutes
+                dict1 = {"id":subject.id,"Total Time":total_time}
+                list1.append(dict1)
+            return Response(list1)
+            
+        
+        """subjects = await sync_to_async(list)(Subject.objects.all())
+        result = []
+        for subject in subjects:
+            # get sessions for this subject
+            sessions = await sync_to_async(list)(
+                StudySession.objects.filter(subject=subject)
+            )
+            total_time = sum(session.duration_minutes for session in sessions)
+            result.append({
+                "id": subject.id,
+                "Total Time": total_time
+            })
+        return Response(result)"""
+
+@api_view(["POST"])
+def third_party_api(request):
+    if request.method == "POST":
+        name = request.data.get("name")
+        #breakpoint()
+        response=requests.get("https://api.agify.io/",
+                              params={"name":name},
+                              timeout=10)
+        description = f"count: ,{response.json()["count"]},age: {response.json()["age"]}"
+        subject = Subject.objects.create(name=name,description=description)
+        serializer = SubjectSerializer(subject,many=False)
+        return Response(serializer.data)
