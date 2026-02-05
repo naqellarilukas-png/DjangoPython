@@ -2,7 +2,7 @@ from django.urls import path,include
 from .views import (test2,all_subjects,subject,all_study_sessions,study_session,
                     total_time_study_session,search_session_by_date,total_time_all_subjects,
                     all_study_sessions_pagination,study_session_query_params,TotalTimeAllSubjectsSync,
-                    third_party_api)
+                    third_party_api,get_total_sessions)
 from rest_framework.routers import DefaultRouter
 from .views import SubjectViewSet,StudySessionViewSet
 
@@ -25,6 +25,7 @@ urlpatterns = [
     path('',include(router_ss.urls)),
     path('study-sessions/',study_session_query_params),
     path('total-time-all-subjects-async',TotalTimeAllSubjectsSync.as_view(),name="total-time-all-subjects-async"),
-    path('third-party-api/',third_party_api,name="third-party-api")
+    path('third-party-api/',third_party_api,name="third-party-api"),
+    path('total-sessions-per-day/',get_total_sessions,name="total-sessions-per-day")
 ]
 

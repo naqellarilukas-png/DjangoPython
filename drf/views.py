@@ -11,6 +11,8 @@ from rest_framework import viewsets
 from adrf.views import APIView
 from asgiref.sync import sync_to_async
 import requests
+import pandas as pd
+from pathlib import Path
 
 # Create your views here.
 @api_view(["GET"])
@@ -293,3 +295,53 @@ def third_party_api(request):
         subject = Subject.objects.create(name=name,description=description)
         serializer = SubjectSerializer(subject,many=False)
         return Response(serializer.data)
+    
+@api_view(["GET"])
+def get_total_sessions(request):
+    """if request.method == "GET":  
+        ss_qs = StudySession.objects.all()
+        total_sessions=0
+        total_minutes=0
+        for ss in ss_qs:
+            total_sessions+=1
+            total_minutes+=ss.duration_minutes
+            sessions_per_day = {
+                str(ss.datetime):total_sessions,
+            }
+        
+        avg_session_minutes = total_minutes/total_sessions
+        dict1={"total sessions":total_sessions,"Total minutes":total_minutes,
+               "Average study session minutes": avg_session_minutes,"Study sessions per day":sessions_per_day}
+        return Response(dict1)"""
+    
+    ss_qs = StudySession.objects.all().values(
+        "id","subject","datetime","duration_minutes","notes"
+    )
+    if not ss_qs.exists():
+        return Response("No study session found")
+    
+    df = pd.DataFrame.from_records(ss_qs)
+    df["datetime"] = pd.to_datetime(df["datetime"])
+    df["date"] = df["datetime"].dt.date
+    total_sessions = len(df)
+    total_minutes = df["duration_minutes"].sum()
+    average_session_minutes = df["duration_minutes"].mean()
+    sessions_per_day = (
+        df.groupby("date").agg(
+            sessions_count=("id", "count"),
+            total_minutes=("duration_minutes", "sum"),
+            average_minutes=("duration_minutes", "mean")
+        )
+    )
+    # kthe date si string (JSON-safe)
+    sessions_per_day = sessions_per_day.index.astype(str)
+    #out_dir = Path("exports")
+    #out_file = out_dir / "Total-sessions-per-day.csv"
+    #session_per_day.to_csv(out_file)
+    response_data = {
+        "total_sessions": total_sessions,
+        "total_minutes": total_minutes,
+        "avg_session_minutes": average_session_minutes,
+        "sessions_per_day": sessions_per_day.to_dict(orient="index")
+    }
+    return Response(response_data)

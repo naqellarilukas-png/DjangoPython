@@ -76,7 +76,7 @@ class SubjectTests(APITestCase):
             "age":54
         }
         mock_response.status_code = 200
-        breakpoint()
+        #breakpoint()
         mock_get.return_value = mock_response
         url = reverse("third-party-api")
         payload = {"name":"matt"}
@@ -168,5 +168,11 @@ class StudySessionTests(APITestCase):
     def test_total_time_async(self):
         url = reverse("total-time-all-subjects-async")
         response = self.client.get(url)
-        breakpoint()
+        #breakpoint()
         self.assertEqual(response.data["id"],self.study_session1.id)  
+
+    def test_total_sessions_per_day(self):
+        url = reverse("total-sessions-per-day")
+        response = self.client.get(url)
+        breakpoint
+        #self.assertEqual(response.data)
